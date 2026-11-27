@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>English Studio · 个人英语听·读·说工作台</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="locked">
+  <!-- Password Gate -->
+  <div id="auth-gate" class="auth-gate" role="dialog" aria-modal="true" aria-label="输入访问密码">
+    <form id="auth-form" class="auth-card">
+      <div class="auth-logo">ES</div>
+      <div>
+        <div style="font-size:18px;font-weight:800;">English Studio</div>
+        <div class="card-sub" style="margin-top:4px;">专属英语学习空间 · 请输入密码进入</div>
+      </div>
+      <input id="auth-input" class="input auth-pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••" autofocus required />
+      <label style="display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;">
+        <input id="auth-remember" type="checkbox" checked style="accent-color:var(--primary);" />
+        <span>记住本设备（下次自动进入）</span>
+      </label>
+      <div id="auth-error" class="auth-error"></div>
+      <button type="submit" class="btn btn-primary" style="width:100%;padding:10px;font-size:14px;">🔓 进入学习界面</button>
+    </form>
+  </div>
+
+  <!-- Sticky Top Navbar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">ES</div>
+        <div>
+          <div class="brand-title">English Studio</div>
+          <div class="brand-sub">听 Podcast · 读小说 · AI 练口语 一体化工作台</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="主导航">
+        <button class="nav-tab active" data-tab="dashboard" type="button">🏠 今日概览</button>
+        <button class="nav-tab" data-tab="novel" type="button">📖 小说精读</button>
+        <button class="nav-tab" data-tab="podcast" type="button">🎧 播客精听</button>
+        <button class="nav-tab" data-tab="speaking" type="button">🎙️ AI 口语</button>
+        <button class="nav-tab" data-tab="phrasebook" type="button">
+          🃏 活词库 &amp; 闪卡
+          <span id="nav-phrase-count" class="tab-count">0</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="theme-btn" type="button" class="btn btn-surface" title="切换深浅主题" aria-label="切换主题">🌙</button>
+        <button id="settings-btn" type="button" class="btn btn-surface">⚙️ 专属设置</button>
+        <button id="lock-btn" type="button" class="btn btn-surface" title="锁定页面">🔒</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="panel-dashboard" class="tab-panel">
+      <!-- Wife's daily note banner -->
+      <div class="love-banner">
+        <div class="love-text-wrap">
+          <div class="love-icon">💌</div>
+          <div>
+            <div id="dash-greeting" class="love-greeting">给亲爱的今日小纸条</div>
+            <div id="dash-love-note" class="love-note"></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="next-note-btn" type="button" class="btn btn-sm">换一条鼓励</button>
+          <button id="edit-notes-shortcut" type="button" class="btn btn-sm">编辑小纸条</button>
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <!-- Today's 3-pillar checklist -->
+        <div class="card">
+          <h2 class="card-title">
+            <span>今日三件事打卡</span>
+            <span id="dash-progress-label" class="card-sub">0 / 3 已完成</span>
+          </h2>
+          <div class="progress-track">
+            <div id="dash-progress-fill" class="progress-fill" style="width:0%"></div>
+          </div>
+          <div id="dash-celebrate" class="hidden" style="margin-bottom:10px;padding:8px 12px;border-radius:10px;background:var(--success-soft);color:var(--success);font-weight:700;font-size:13px;">
+            🎉 今日听·读·说大满贯！又离流利英语更近了一步！
+          </div>
+          <div id="pillar-list" class="pillar-list"></div>
+        </div>
+
+        <!-- 12-week Heatmap + Stats -->
+        <div class="card">
+          <h2 class="card-title">
+            <span>12 周学习热力图</span>
+            <span class="card-sub">每完成 1 项颜色更深一档</span>
+          </h2>
+          <div class="stat-strip">
+            <div class="mini-stat">
+              <div class="mini-stat-label">连续打卡</div>
+              <div class="mini-stat-val"><span id="stat-streak">0</span> <span style="font-size:12px;font-weight:500;color:var(--muted);">天</span></div>
+            </div>
+            <div class="mini-stat">
+              <div class="mini-stat-label">活词库</div>
+              <div id="stat-phrases" class="mini-stat-val">0</div>
+            </div>
+            <div class="mini-stat">
+              <div class="mini-stat-label">已掌握</div>
+              <div id="stat-mastered" class="mini-stat-val" style="color:var(--success);">0</div>
+            </div>
+            <div class="mini-stat">
+              <div class="mini-stat-label">开口任务</div>
+              <div id="stat-missions" class="mini-stat-val" style="color:var(--primary);">0</div>
+            </div>
+          </div>
+          <div class="heatmap-wrap">
+            <div id="heatmap-grid" class="heatmap-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Quick Action Cards -->
+      <div class="quick-cards">
+        <div class="card">
+          <h3 class="card-title"><span>🎯 今日口语目标词</span><span class="card-sub">学以致用</span></h3>
+          <div class="card-sub">从活词库自动抽 4 个词，带进今天的 AI 对话里用出来：</div>
+          <div id="dash-target-chips" class="mission-chips"></div>
+          <button id="dash-go-speaking" type="button" class="btn btn-primary" style="width:100%;">带着这些词去练口语 →</button>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title"><span>🃏 3 分钟语境闪卡</span><span id="dash-due-badge" class="card-sub">0 张待复习</span></h3>
+          <p class="card-sub" style="margin:0 0 14px;">用你亲手读过的小说原句、听过的播客原句做挖空回忆，比死背单词表牢固 3 倍。</p>
+          <button id="dash-go-flashcards" type="button" class="btn btn-surface" style="width:100%;">开始今天 3 分钟复习 →</button>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title"><span>⚡ 随手记一个好表达</span><span class="card-sub">存入活词库</span></h3>
+          <form id="quick-add-form" style="display:flex;flex-direction:column;gap:8px;">
+            <input id="quick-word" class="input" type="text" placeholder="英文单词或地道短语（如 break the ice）" required />
+            <input id="quick-zh" class="input" type="text" placeholder="中文意思（留空则自动尝试查词典）" />
+            <button type="submit" class="btn btn-surface">加入活词库</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: NOVEL LAB ==================== -->
+    <section id="panel-novel" class="tab-panel hidden">
+      <div class="novel-top-grid">
+        <div id="novel-dropzone" class="dropzone">
+          <input id="novel-file-input" type="file" accept=".txt,.md,.epub,.html,.htm" class="hidden" />
+          <div style="font-size:24px;">📖</div>
+          <div style="font-weight:700;font-size:14px;">拖入或点击上传英文小说</div>
+          <div class="card-sub">支持 .txt / .epub / .md / .html · 自动按章节拆分</div>
+          <div id="novel-file-badge" class="pill hidden"></div>
+        </div>
+
+        <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span style="font-weight:700;font-size:13px;">或粘贴小说章节 / 全文（支持按章节读前扫雷）</span>
+            <div style="display:flex;gap:8px;">
+              <button id="novel-sample-btn" type="button" class="btn btn-sm btn-surface">加载示例小说（2 章）</button>
+              <button id="novel-clear-btn" type="button" class="btn btn-sm btn-danger">清空</button>
+            </div>
+          </div>
+          <textarea id="novel-textarea" class="textarea" rows="4" placeholder="粘贴英文小说内容，或点击左侧上传 .epub / .txt..."></textarea>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span id="novel-status" class="card-sub">就绪</span>
+            <div style="display:flex;gap:8px;">
+              <button id="novel-send-speaking-btn" type="button" class="btn btn-surface hidden">🎙️ 用本章难词练口语</button>
+              <button id="novel-analyze-btn" type="button" class="btn btn-primary">提取高频难词</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Novel Controls -->
+      <div class="card">
+        <div class="controls-bar">
+          <label id="novel-chapter-wrap" class="hidden" style="display:inline-flex;align-items:center;gap:6px;">
+            <span class="card-sub">章节范围</span>
+            <select id="novel-chapter-select" class="select"></select>
+          </label>
+
+          <div style="display:inline-flex;align-items:center;gap:6px;">
+            <span class="card-sub">难度门槛</span>
+            <div class="segmented">
+              <button data-nlevel="b1" type="button" class="seg-btn">B1+</button>
+              <button data-nlevel="b2" type="button" class="seg-btn active">B2+ 推荐</button>
+              <button data-nlevel="c1" type="button" class="seg-btn">C1+ 难词</button>
+            </div>
+          </div>
+
+          <label style="display:inline-flex;align-items:center;gap:6px;">
+            <span class="card-sub">最低频次</span>
+            <input id="novel-min-freq" type="range" min="1" max="12" value="2" style="width:86px;accent-color:var(--primary);" />
+            <strong id="novel-min-freq-val" style="font-family:ui-monospace,monospace;">≥ 2</strong>
+          </label>
+
+          <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+            <input id="novel-filter-proper" type="checkbox" checked style="accent-color:var(--primary);" />
+            <span>过滤人名/地名</span>
+          </label>
+
+          <input id="novel-search" type="text" class="input" placeholder="筛选单词或例句..." style="margin-left:auto;width:190px;padding:5px 10px;font-size:12px;" />
+        </div>
+      </div>
+
+      <!-- Novel Results Table -->
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div id="novel-empty" style="padding:44px 16px;text-align:center;">
+          <div style="font-weight:700;font-size:15px;">读英文小说前先扫雷，阅读顺滑 3 倍</div>
+          <p class="card-sub" style="margin-top:6px;">上传 `.epub` / `.txt` 或点上方「加载示例小说」，点击任意单词行可看中文翻译，点「+ 活词库」即可无缝同步到口语任务和闪卡！</p>
+        </div>
+        <div id="novel-table-wrap" class="table-wrap hidden">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:36px;">#</th>
+                <th style="min-width:140px;">单词 (点击行看中文)</th>
+                <th style="width:76px;">频次</th>
+                <th style="width:68px;">难度</th>
+                <th>原文例句</th>
+                <th style="width:94px;">活词库</th>
+              </tr>
+            </thead>
+            <tbody id="novel-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PODCAST STUDIO ==================== -->
+    <section id="panel-podcast" class="tab-panel hidden">
+      <div class="podcast-grid">
+        <!-- Left: YouTube / Audio Player & Shadowing Recorder -->
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+            <h2 class="card-title" style="margin:0;">
+              <span>🎧 YouTube 播客精听台</span>
+              <button id="pod-demo-btn" type="button" class="btn btn-sm btn-surface">试玩演示</button>
+            </h2>
+
+            <!-- YouTube URL Loader -->
+            <form id="yt-load-form" style="display:flex;gap:6px;">
+              <input id="yt-url-input" class="input" type="text" style="flex:1;min-width:0;font-size:12px;"
+                placeholder="粘贴 YouTube 播客链接（youtube.com / youtu.be）..." />
+              <button type="submit" class="btn btn-primary btn-sm">载入</button>
+            </form>
+
+            <!-- YouTube Player Container -->
+            <div id="yt-player-wrap" class="yt-player-wrap hidden">
+              <div id="yt-player-mount"></div>
+            </div>
+
+            <!-- YouTube / Audio Quick Transport -->
+            <div id="pod-transport-bar" class="transport-bar hidden">
+              <button id="pod-back5-btn" type="button" class="btn btn-sm btn-surface">⏪ -5s</button>
+              <button id="pod-playpause-btn" type="button" class="btn btn-sm btn-primary">⏯ 播放 / 暂停</button>
+              <button id="pod-fwd5-btn" type="button" class="btn btn-sm btn-surface">⏩ +5s</button>
+              <button id="yt-audio-only-btn" type="button" class="btn btn-sm btn-surface" title="折叠视频画面，专注纯音频精听">🎧 纯音频模式</button>
+              <span id="pod-clock" class="card-sub" style="margin-left:auto;font-family:ui-monospace,monospace;">00:00</span>
+            </div>
+
+            <!-- Custom A-B Loop Bar (Works even without transcript!) -->
+            <div id="pod-ab-bar" class="ab-bar hidden">
+              <span style="font-weight:700;">🔁 区间精听</span>
+              <button id="ab-set-a" type="button" class="btn btn-sm btn-surface">设为 A 点</button>
+              <button id="ab-set-b" type="button" class="btn btn-sm btn-surface">设为 B 点</button>
+              <button id="ab-clear" type="button" class="btn btn-sm btn-surface hidden">清除</button>
+              <span id="ab-status" class="card-sub" style="font-family:ui-monospace,monospace;">未设置</span>
+            </div>
+
+            <div id="pod-title-bar" class="card-sub" style="font-weight:600;color:var(--fg);">粘贴任意 YouTube 播客链接即可开始精听（无需下载音频）</div>
+
+            <audio id="pod-audio" controls class="hidden" style="width:100%;height:38px;"></audio>
+            <div id="pod-tts-note" class="hidden card-sub" style="padding:8px 10px;border-radius:9px;background:var(--primary-soft);color:var(--primary);">
+              演示模式：点击右侧任意句子即可语音播报，支持变速、单句循环与盲听！
+            </div>
+
+            <div>
+              <div class="card-sub" style="margin-bottom:6px;">倍速播放</div>
+              <div class="segmented" id="pod-speed-bar">
+                <button data-rate="0.75" type="button" class="seg-btn">0.75x</button>
+                <button data-rate="0.9" type="button" class="seg-btn">0.9x</button>
+                <button data-rate="1" type="button" class="seg-btn active">1.0x</button>
+                <button data-rate="1.15" type="button" class="seg-btn">1.15x</button>
+                <button data-rate="1.25" type="button" class="seg-btn">1.25x</button>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12px;">
+              <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+                <input id="pod-loop-cb" type="checkbox" style="accent-color:var(--primary);" />
+                <span>🔁 单句循环</span>
+              </label>
+              <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+                <input id="pod-blind-cb" type="checkbox" style="accent-color:var(--primary);" />
+                <span>🙈 盲听遮罩（点句子刮开）</span>
+              </label>
+            </div>
+
+            <!-- Secondary local audio/subtitle import -->
+            <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:6px;border-top:1px dashed var(--border);">
+              <label class="btn btn-surface btn-sm" style="cursor:pointer;">
+                📂 本地音频
+                <input id="pod-audio-input" type="file" accept="audio/*" class="hidden" />
+              </label>
+              <label class="btn btn-surface btn-sm" style="cursor:pointer;">
+                📄 导入 .srt/.vtt
+                <input id="pod-sub-input" type="file" accept=".srt,.vtt,.txt" class="hidden" />
+              </label>
+            </div>
+
+            <!-- Saved YouTube Podcast History -->
+            <div id="yt-history-wrap" class="hidden" style="display:flex;flex-direction:column;gap:6px;padding-top:6px;border-top:1px dashed var(--border);">
+              <div class="card-sub" style="font-weight:600;">最近听过的 YouTube 播客（点击秒恢复）</div>
+              <div id="yt-history-list" class="yt-history-list"></div>
+            </div>
+
+            <!-- Shadowing Recorder -->
+            <div class="shadow-box">
+              <div style="font-size:12px;font-weight:700;">🎤 影子跟读 (Shadowing) 录音对比</div>
+              <div id="shadow-target-text" class="card-sub">播放或点击右侧任意一句，按下录音跟读对比语调。</div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                <button id="shadow-rec-btn" type="button" class="btn btn-sm btn-surface">🔴 开始跟读录音</button>
+                <button id="shadow-replay-orig-btn" type="button" class="btn btn-sm btn-surface" disabled>▶ 重播原句</button>
+                <span id="shadow-status" class="card-sub"></span>
+              </div>
+              <audio id="shadow-audio" controls class="hidden" style="width:100%;height:34px;"></audio>
+            </div>
+
+            <button id="pod-to-speaking-btn" type="button" class="btn btn-primary" disabled>🎙️ 听完了！去和 AI 聊这期播客 →</button>
+          </div>
+
+          <!-- Paste YouTube Transcript -->
+          <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+            <div style="font-size:13px;font-weight:700;">📋 粘贴 YouTube 转录稿（秒变交互精听脚本）</div>
+            <div class="card-sub">在 YouTube 视频下方点「更多 → 显示转录稿 (Show transcript)」，直接复制粘贴进来即可自动识别时间戳，点哪句跳哪秒！</div>
+            <textarea id="pod-paste-input" class="textarea" rows="4" placeholder="例如直接粘贴 YouTube 转录稿：&#10;0:00&#10;Welcome back to the podcast.&#10;0:05&#10;Today we are talking about..."></textarea>
+            <button id="pod-parse-paste-btn" type="button" class="btn btn-surface">解析时间戳并绑定播放器</button>
+          </div>
+        </div>
+
+        <!-- Right: Interactive Transcript -->
+        <div class="card">
+          <h2 class="card-title">
+            <span>交互式播客精听台</span>
+            <span id="pod-cue-count" class="card-sub">0 句</span>
+          </h2>
+          <div id="pod-transcript-list" class="transcript-list">
+            <div style="padding:40px 12px;text-align:center;" class="card-sub">
+              粘贴 YouTube 播客链接即可直接播放 + 变速 + 区间 A-B 循环；粘贴 YouTube 转录稿后可点击任意句子秒跳对应时间点！
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: AI SPEAKING COACH ==================== -->
+    <section id="panel-speaking" class="tab-panel hidden">
+      <!-- Vocab-Injected Speaking Mission Bar -->
+      <div class="card">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <div style="font-weight:700;font-size:15px;">🎯 今日「带词开口」任务（把小说/播客新词真正用出来！）</div>
+            <div class="card-sub">对话中每成功自然用出一个目标词，徽章自动亮绿灯打勾 ✨</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span id="speaking-hit-counter" class="pill pill-primary">已用出 0 / 0</span>
+            <button id="shuffle-targets-btn" type="button" class="btn btn-sm btn-surface">🎲 换一批目标词</button>
+          </div>
+        </div>
+        <div id="speaking-target-bar" class="mission-chips" style="margin-bottom:0;"></div>
+      </div>
+
+      <div class="speaking-grid">
+        <!-- Left: Scenario Deck + Stuck Phrase Capture -->
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card">
+            <h2 class="card-title">
+              <span>🎬 选择口语场景卡</span>
+              <button id="random-scenario-btn" type="button" class="btn btn-sm btn-surface">🎲 随机抽卡</button>
+            </h2>
+            <div id="scenario-list" class="scenario-list"></div>
+          </div>
+
+          <!-- Stuck phrase quick capture -->
+          <div class="card">
+            <h3 class="card-title"><span>🆘 卡壳急救本</span><span class="card-sub">随手记下想说却卡壳的表达</span></h3>
+            <form id="stuck-form" style="display:flex;flex-direction:column;gap:8px;">
+              <input id="stuck-zh" class="input" type="text" placeholder="刚才卡壳的中文意思（如：顺其自然）" required />
+              <div style="display:flex;gap:6px;">
+                <input id="stuck-en" class="input" type="text" style="flex:1;" placeholder="英文表达（可点右侧自动查）" />
+                <button id="stuck-lookup-btn" type="button" class="btn btn-surface btn-sm">自动翻译</button>
+              </div>
+              <button type="submit" class="btn btn-surface">存入活词库（口语卡壳）</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right: Chat Practice + Prompt Export -->
+        <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+            <div>
+              <div id="active-scenario-title" style="font-weight:700;font-size:15px;">📖 小说章节 2 分钟复述</div>
+              <div id="active-scenario-meta" class="card-sub">角色：热情的读书会搭子</div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button id="copy-ai-prompt-btn" type="button" class="btn btn-sm btn-primary" title="复制完整指令发给 ChatGPT / Gemini / Claude 语音聊天">📋 一键复制专属 AI 教练 Prompt</button>
+              <button id="speaking-upgrade-btn" type="button" class="btn btn-sm btn-surface">✨ 表达升级复盘</button>
+              <button id="speaking-reset-btn" type="button" class="btn btn-sm btn-surface">新对话</button>
+            </div>
+          </div>
+
+          <div id="api-mode-badge" class="card-sub" style="padding:7px 10px;border-radius:8px;background:var(--surface);">
+            当前模式：<strong>零配置练习沙盒</strong>（自动检测目标词 + 引导追问；也可点右上角「⚙️ 专属设置」填入自己的 API Key 直连真实 AI，或点上方按钮复制 Prompt 发给常用 AI 语音聊）
+          </div>
+
+          <div id="chat-box" class="chat-box"></div>
+
+          <form id="chat-form" style="display:flex;gap:8px;align-items:flex-end;">
+            <button id="voice-input-btn" type="button" class="btn btn-surface" title="浏览器语音转英文输入" style="height:38px;">🎤 语音</button>
+            <textarea id="chat-input" class="textarea" rows="2" style="flex:1;resize:none;" placeholder="用英文回复（试着用上方的目标词，Enter 发送，Shift+Enter 换行）..."></textarea>
+            <button id="chat-send-btn" type="submit" class="btn btn-primary" style="height:38px;">发送</button>
+          </form>
+
+          <div id="upgrade-panel" class="hidden" style="padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--border);font-size:13px;white-space:pre-wrap;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: PHRASEBOOK & FLASHCARDS ==================== -->
+    <section id="panel-phrasebook" class="tab-panel hidden">
+      <div class="card">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <div class="segmented">
+            <button id="pb-mode-list" type="button" class="seg-btn active">📚 活词库列表</button>
+            <button id="pb-mode-cards" type="button" class="seg-btn">🃏 语境挖空闪卡</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button id="pb-export-md" type="button" class="btn btn-sm btn-surface">复制 Markdown</button>
+            <button id="pb-export-csv" type="button" class="btn btn-sm btn-surface">导出 CSV</button>
+            <button id="pb-export-anki" type="button" class="btn btn-sm btn-surface">导出 Anki (.tsv)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- View A: Phrasebook List -->
+      <div id="pb-list-view" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card">
+          <div class="controls-bar" style="justify-content:space-between;">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;" id="pb-filter-bar">
+              <button data-pfilter="all" type="button" class="btn btn-sm btn-primary">全部</button>
+              <button data-pfilter="novel" type="button" class="btn btn-sm btn-surface">📖 小说</button>
+              <button data-pfilter="podcast" type="button" class="btn btn-sm btn-surface">🎧 播客</button>
+              <button data-pfilter="speaking" type="button" class="btn btn-sm btn-surface">🎙️ 口语卡壳</button>
+              <button data-pfilter="due" type="button" class="btn btn-sm btn-surface">⏳ 待复习</button>
+              <button data-pfilter="mastered" type="button" class="btn btn-sm btn-surface">✅ 已掌握</button>
+            </div>
+            <input id="pb-search" class="input" type="text" placeholder="搜索英文、中文或例句..." style="width:210px;padding:5px 10px;font-size:12px;" />
+          </div>
+        </div>
+
+        <div id="pb-grid" class="phrase-grid"></div>
+      </div>
+
+      <!-- View B: Cloze Flashcards -->
+      <div id="pb-cards-view" class="hidden">
+        <div class="flashcard-stage">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span id="fc-progress" class="card-sub">第 0 / 0 张</span>
+            <button id="fc-restart-btn" type="button" class="btn btn-sm btn-surface">重新抽一轮</button>
+          </div>
+          <div id="fc-card" class="flashcard" tabindex="0"></div>
+          <div id="fc-actions" class="hidden" style="display:flex;gap:10px;">
+            <button id="fc-again-btn" type="button" class="btn btn-surface" style="flex:1;padding:10px;">😅 还不熟（继续巩固）</button>
+            <button id="fc-good-btn" type="button" class="btn btn-primary" style="flex:1;padding:10px;">✅ 记住了（熟练度 +1）</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h2 style="margin:0;font-size:16px;">⚙️ 专属设置与数据备份</h2>
+        <button id="settings-close-btn" type="button" class="btn btn-sm btn-surface">关闭</button>
+      </div>
+
+      <div class="field">
+        <label for="set-nickname">称呼（显示在首页问候语）</label>
+        <input id="set-nickname" class="input" type="text" placeholder="例如：亲爱的 / 老公 / Alex" />
+      </div>
+
+      <div class="field">
+        <label for="set-wife-notes">💌 老婆的每日鼓励小纸条（每行一条，首页轮播）</label>
+        <textarea id="set-wife-notes" class="textarea" rows="5"></textarea>
+      </div>
+
+      <div style="padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:10px;">
+        <div style="font-size:13px;font-weight:700;">🤖 可选：直连 AI 口语 API（仅保存在本地浏览器）</div>
+        <div class="card-sub">不填也可以完全正常使用！填入任意 OpenAI 兼容接口（如 OpenAI / DeepSeek / OpenRouter / Gemini OpenAI 兼容端点）后，可在「AI 口语」页直接多轮对话与生成三档表达复盘。</div>
+        <div class="field">
+          <label for="set-api-base">API Base URL</label>
+          <input id="set-api-base" class="input" type="text" placeholder="https://api.openai.com/v1" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="field">
+            <label for="set-api-model">模型名称</label>
+            <input id="set-api-model" class="input" type="text" placeholder="gpt-4o-mini" />
+          </div>
+          <div class="field">
+            <label for="set-api-key">API Key</label>
+            <input id="set-api-key" class="input" type="password" placeholder="sk-..." />
+          </div>
+        </div>
+      </div>
+
+      <div style="padding-top:10px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="display:flex;gap:8px;">
+          <button id="backup-export-btn" type="button" class="btn btn-sm btn-surface">导出数据备份 (.json)</button>
+          <label class="btn btn-sm btn-surface" style="cursor:pointer;">
+            恢复备份
+            <input id="backup-import-input" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+        <button id="settings-save-btn" type="button" class="btn btn-primary">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="js/lexicon.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
