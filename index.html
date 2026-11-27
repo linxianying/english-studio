@@ -122,8 +122,11 @@
       <!-- 3 Quick Action Cards -->
       <div class="quick-cards">
         <div class="card">
-          <h3 class="card-title"><span>🎯 今日口语目标词</span><span class="card-sub">学以致用</span></h3>
-          <div class="card-sub">从活词库自动抽 4 个词，带进今天的 AI 对话里用出来：</div>
+          <h3 class="card-title">
+            <span>🎯 今日口语目标词</span>
+            <button id="dash-shuffle-targets" type="button" class="btn btn-sm btn-surface">🎲 换一批</button>
+          </h3>
+          <div class="card-sub">实用日常口语高频表达，点「换一批」随时随机刷新：</div>
           <div id="dash-target-chips" class="mission-chips"></div>
           <button id="dash-go-speaking" type="button" class="btn btn-primary" style="width:100%;">带着这些词去练口语 →</button>
         </div>
@@ -364,12 +367,17 @@
       <div class="card">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
           <div>
-            <div style="font-weight:700;font-size:15px;">🎯 今日「带词开口」任务（把小说/播客新词真正用出来！）</div>
-            <div class="card-sub">对话中每成功自然用出一个目标词，徽章自动亮绿灯打勾 ✨</div>
+            <div style="font-weight:700;font-size:15px;">🎯 今日「带词开口」任务（实用高频表达，随时换一批！）</div>
+            <div class="card-sub">默认提供 B1–B2 日常实用口语词/短语；点击词条可听发音，对话中自然用出即亮绿灯 ✨</div>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+            <div class="segmented" id="target-src-seg" title="切换目标词来源">
+              <button type="button" class="seg-btn active" data-target-src="easy">💬 日常实用</button>
+              <button type="button" class="seg-btn" data-target-src="mix">🔀 混合</button>
+              <button type="button" class="seg-btn" data-target-src="phrasebook">📚 活词库</button>
+            </div>
             <span id="speaking-hit-counter" class="pill pill-primary">已用出 0 / 0</span>
-            <button id="shuffle-targets-btn" type="button" class="btn btn-sm btn-surface">🎲 换一批目标词</button>
+            <button id="shuffle-targets-btn" type="button" class="btn btn-sm btn-surface">🎲 换一批</button>
           </div>
         </div>
         <div id="speaking-target-bar" class="mission-chips" style="margin-bottom:0;"></div>

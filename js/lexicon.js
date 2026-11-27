@@ -319,6 +319,76 @@ Yet beneath the veneer of serene indifference, a subtle, insidious restlessness 
     }
   ];
 
+  const SPOKEN_EASY_POOL = [
+    // 日常交流 & 地道短语 (B1-B2)
+    { word: "figure out", zh: "搞明白；想出办法" },
+    { word: "end up", zh: "结果；最终落得" },
+    { word: "make sense", zh: "有道理；讲得通" },
+    { word: "catch up", zh: "叙旧；赶上进度" },
+    { word: "worth it", zh: "值得的" },
+    { word: "turn out", zh: "结果竟然是；证明是" },
+    { word: "look forward to", zh: "期待；盼望" },
+    { word: "get used to", zh: "习惯于" },
+    { word: "no wonder", zh: "难怪" },
+    { word: "to be honest", zh: "老实说" },
+    { word: "fair enough", zh: "有道理；行吧" },
+    { word: "go with the flow", zh: "顺其自然" },
+    { word: "break the ice", zh: "打破僵局" },
+    { word: "in the long run", zh: "从长远来看" },
+    { word: "at the end of the day", zh: "归根结底" },
+    { word: "out of nowhere", zh: "突然间；莫名其妙" },
+    { word: "on the same page", zh: "达成共识；想法一致" },
+    { word: "take it easy", zh: "放轻松；别紧张" },
+    { word: "hang out", zh: "一起玩；闲逛" },
+    { word: "give it a shot", zh: "试一试" },
+    { word: "so far so good", zh: "目前为止一切顺利" },
+    { word: "depend on", zh: "取决于；依赖" },
+    // 高频口语情绪与观点词 (B1-B2)
+    { word: "curious", zh: "adj. 好奇的" },
+    { word: "exhausted", zh: "adj. 筋疲力尽的" },
+    { word: "relieved", zh: "adj. 松了一口气的" },
+    { word: "frustrated", zh: "adj. 沮丧的；挫败的" },
+    { word: "grateful", zh: "adj. 感激的" },
+    { word: "overwhelmed", zh: "adj. 压得喘不过气的；不知所措的" },
+    { word: "genuine", zh: "adj. 真诚的；真正的" },
+    { word: "reasonable", zh: "adj. 合理的；合情理的" },
+    { word: "obvious", zh: "adj. 明显的" },
+    { word: "flexible", zh: "adj. 灵活的" },
+    { word: "reliable", zh: "adj. 靠谱的；可靠的" },
+    { word: "awkward", zh: "adj. 尴尬的；别扭的" },
+    { word: "practical", zh: "adj. 实用的；务实的" },
+    { word: "impressive", zh: "adj. 令人印象深刻的" },
+    { word: "unexpected", zh: "adj. 意料之外的" },
+    { word: "convince", zh: "v. 说服" },
+    { word: "hesitate", zh: "v. 犹豫" },
+    { word: "appreciate", zh: "v. 感激；欣赏" },
+    { word: "struggle", zh: "v./n. 挣扎；吃力地做" },
+    { word: "notice", zh: "v. 注意到" },
+    { word: "recommend", zh: "v. 推荐" },
+    { word: "remind", zh: "v. 提醒；使想起" },
+    // 职场沟通 & 播客高频词 (B1-B2)
+    { word: "trade-off", zh: "n. 权衡；取舍" },
+    { word: "priority", zh: "n. 优先级；首要任务" },
+    { word: "approach", zh: "n./v. 方法；处理方式" },
+    { word: "perspective", zh: "n. 视角；观点" },
+    { word: "takeaway", zh: "n. 核心收获；要点" },
+    { word: "bottleneck", zh: "n. 瓶颈；卡点" },
+    { word: "follow up", zh: "跟进；后续联系" },
+    { word: "point out", zh: "指出；提到" },
+    { word: "keep in mind", zh: "记住；心里有数" },
+    { word: "pros and cons", zh: "利弊；优缺点" },
+    { word: "big picture", zh: "大局；整体情况" },
+    { word: "narrow down", zh: "缩小范围" },
+    { word: "come up with", zh: "想出（主意/方案）" },
+    { word: "deal with", zh: "处理；应对" },
+    { word: "stick to", zh: "坚持；遵循" },
+    { word: "pay off", zh: "得到回报；奏效" },
+    { word: "burn out", zh: "精疲力竭；耗尽精力" },
+    { word: "push back", zh: "推迟；婉拒" },
+    { word: "wrap up", zh: "收尾；总结结束" },
+    { word: "realistic", zh: "adj. 现实的；切实可行的" }
+  ];
+
   return {
     TIER1: new Set(TIER1_RAW.trim().split(/\s+/)),
     TIER2_ALL: new Set([...TIER1_RAW.trim().split(/\s+/), ...TIER2_RAW.trim().split(/\s+/)]),
@@ -329,6 +399,7 @@ Yet beneath the veneer of serene indifference, a subtle, insidious restlessness 
     SAMPLE_PODCAST,
     SCENARIOS,
     DEFAULT_WIFE_NOTES,
-    DEFAULT_PHRASEBOOK
+    DEFAULT_PHRASEBOOK,
+    SPOKEN_EASY_POOL
   };
 })();

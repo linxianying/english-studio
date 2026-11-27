@@ -160,7 +160,11 @@
     // Dashboard target words preview
     ensureMissionTargets();
     document.getElementById('dash-target-chips').innerHTML = speakingTargets.length
-      ? speakingTargets.map(w => `<span class="pill pill-primary">${escapeHtml(w)}</span>`).join('')
+      ? speakingTargets.map(w => {
+          const zh = getTargetZh(w);
+          const shortZh = zh ? zh.split(/[；;]/)[0].slice(0, 10) : '';
+          return `<button type="button" class="pill pill-primary" data-speak="${escapeHtml(w)}" title="${escapeHtml(zh || '点击听发音')}" style="cursor:pointer;">${escapeHtml(w)}${shortZh ? ` <span style="font-weight:400;opacity:0.78;">(${escapeHtml(shortZh)})</span>` : ''}</button>`;
+        }).join('')
       : '<span class="card-sub">活词库暂无词条，先去小说/播客收藏几个吧</span>';
 
     const dueCount = st.phrasebook.filter(p => (p.mastery || 0) < 3).length;
@@ -184,6 +188,15 @@
   });
 
   document.getElementById('edit-notes-shortcut').addEventListener('click', () => openSettingsModal());
+  document.getElementById('dash-shuffle-targets').addEventListener('click', () => {
+    shuffleTargets();
+    renderDashboard();
+    renderSpeakingTargets();
+  });
+  document.getElementById('dash-target-chips').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-speak]');
+    if (btn) STORE.speak(btn.dataset.speak);
+  });
   document.getElementById('dash-go-speaking').addEventListener('click', () => switchTab('speaking'));
   document.getElementById('dash-go-flashcards').addEventListener('click', () => {
     switchTab('phrasebook');
@@ -1382,11 +1395,100 @@
   renderYoutubeHistory();
 
   /* ==================== TAB 4: AI SPEAKING COACH ==================== */
+  const SPOKEN_POOL = DATA.SPOKEN_EASY_POOL || [];
+  const SPOKEN_ZH_MAP = new Map(SPOKEN_POOL.map(x => [x.word.toLowerCase(), x.zh]));
+  const PHRASE_VERB_FORMS = {
+    make: ['make', 'makes', 'made', 'making'],
+    get: ['get', 'gets', 'got', 'gotten', 'getting'],
+    go: ['go', 'goes', 'went', 'gone', 'going'],
+    break: ['break', 'breaks', 'broke', 'broken', 'breaking'],
+    take: ['take', 'takes', 'took', 'taken', 'taking'],
+    hang: ['hang', 'hangs', 'hung', 'hanging'],
+    give: ['give', 'gives', 'gave', 'given', 'giving'],
+    come: ['come', 'comes', 'came', 'coming'],
+    deal: ['deal', 'deals', 'dealt', 'dealing'],
+    stick: ['stick', 'sticks', 'stuck', 'sticking'],
+    pay: ['pay', 'pays', 'paid', 'paying'],
+    burn: ['burn', 'burns', 'burned', 'burnt', 'burning'],
+    catch: ['catch', 'catches', 'caught', 'catching'],
+    keep: ['keep', 'keeps', 'kept', 'keeping'],
+    wrap: ['wrap', 'wraps', 'wrapped', 'wrapping'],
+    figure: ['figure', 'figures', 'figured', 'figuring'],
+    end: ['end', 'ends', 'ended', 'ending'],
+    turn: ['turn', 'turns', 'turned', 'turning'],
+    look: ['look', 'looks', 'looked', 'looking'],
+    depend: ['depend', 'depends', 'depended', 'depending'],
+    follow: ['follow', 'follows', 'followed', 'following'],
+    point: ['point', 'points', 'pointed', 'pointing'],
+    narrow: ['narrow', 'narrows', 'narrowed', 'narrowing'],
+    push: ['push', 'pushes', 'pushed', 'pushing']
+  };
+
+  let speakingTargetSource = 'easy'; // 'easy' | 'mix' | 'phrasebook'
+  let spokenBag = [];
   let speakingTargets = [];
   let speakingHits = new Set();
   let activeScenario = DATA.SCENARIOS[0];
   let extraContextTopic = '';
   let chatMessages = []; // [{ role: 'ai'|'user', text }]
+
+  function shuffleArray(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function getTargetZh(word) {
+    if (!word) return '';
+    const low = word.toLowerCase();
+    const pbItem = STORE.state.phrasebook.find(p => p.word.toLowerCase() === low);
+    if (pbItem && pbItem.zh) return pbItem.zh;
+    if (SPOKEN_ZH_MAP.has(low)) return SPOKEN_ZH_MAP.get(low);
+    return STORE.getZhInfo(word)?.zh || '';
+  }
+
+  function drawFromSpokenBag(count, excludeSet) {
+    const picked = [];
+    const used = new Set(excludeSet || []);
+    const allWords = SPOKEN_POOL.map(x => x.word);
+    if (!allWords.length) return picked;
+
+    let guard = 0;
+    while (picked.length < count && guard < 3) {
+      if (spokenBag.length === 0) {
+        spokenBag = shuffleArray(allWords);
+        guard++;
+      }
+      const next = [];
+      for (const w of spokenBag) {
+        if (picked.length < count && !used.has(w.toLowerCase())) {
+          picked.push(w);
+          used.add(w.toLowerCase());
+        } else {
+          next.push(w);
+        }
+      }
+      spokenBag = next;
+      // If remaining bag only contained excluded items, clear to refill on next pass
+      if (picked.length < count && spokenBag.every(w => used.has(w.toLowerCase()))) {
+        spokenBag = [];
+        guard++;
+      }
+    }
+    return picked;
+  }
+
+  function pickFromPhrasebook(count, excludeSet) {
+    const used = new Set(excludeSet || []);
+    const unmastered = STORE.state.phrasebook.filter(p => (p.mastery || 0) < 3);
+    const primary = unmastered.length >= count ? unmastered : STORE.state.phrasebook;
+    const fresh = shuffleArray(primary.filter(p => !used.has(p.word.toLowerCase())));
+    const fallback = shuffleArray(primary.filter(p => used.has(p.word.toLowerCase())));
+    return [...fresh, ...fallback].slice(0, count).map(p => p.word);
+  }
 
   function ensureMissionTargets() {
     if (speakingTargets.length > 0) return;
@@ -1394,10 +1496,24 @@
   }
 
   function shuffleTargets() {
-    const pool = STORE.state.phrasebook.filter(p => (p.mastery || 0) < 3);
-    const source = pool.length >= 3 ? pool : STORE.state.phrasebook;
-    const shuffled = source.slice().sort(() => Math.random() - 0.5);
-    speakingTargets = shuffled.slice(0, 4).map(p => p.word);
+    const prevSet = new Set(speakingTargets.map(w => w.toLowerCase()));
+    let nextTargets = [];
+
+    if (speakingTargetSource === 'easy') {
+      nextTargets = drawFromSpokenBag(4, prevSet);
+    } else if (speakingTargetSource === 'mix') {
+      const pbPicks = pickFromPhrasebook(2, prevSet);
+      const exclude = new Set([...prevSet, ...pbPicks.map(w => w.toLowerCase())]);
+      const easyPicks = drawFromSpokenBag(4 - pbPicks.length, exclude);
+      nextTargets = shuffleArray([...easyPicks, ...pbPicks]);
+    } else {
+      nextTargets = pickFromPhrasebook(4, prevSet);
+      if (!nextTargets.length) {
+        nextTargets = drawFromSpokenBag(4, prevSet);
+      }
+    }
+
+    speakingTargets = nextTargets;
     speakingHits.clear();
   }
 
@@ -1406,15 +1522,14 @@
     const bar = document.getElementById('speaking-target-bar');
     document.getElementById('speaking-hit-counter').textContent = `已用出 ${speakingHits.size} / ${speakingTargets.length}`;
     if (!speakingTargets.length) {
-      bar.innerHTML = '<span class="card-sub">活词库为空，去小说或播客收藏几个单词吧！</span>';
+      bar.innerHTML = '<span class="card-sub">暂无目标词，点右上角「🎲 换一批」生成吧！</span>';
       return;
     }
     bar.innerHTML = speakingTargets.map(w => {
       const hit = speakingHits.has(w);
-      const item = STORE.state.phrasebook.find(p => p.word.toLowerCase() === w.toLowerCase());
-      const tip = item?.zh || STORE.getZhInfo(w)?.zh || '点击朗读';
-      return `<button type="button" class="pill ${hit ? 'pill-success' : 'pill-primary'}" data-speak="${escapeHtml(w)}" title="${escapeHtml(tip)}" style="cursor:pointer;">
-        ${hit ? '✓ ' : ''}${escapeHtml(w)} ${tip ? `<span style="font-weight:400;opacity:0.8;">(${escapeHtml(tip.slice(0, 12))})</span>` : ''}
+      const tip = getTargetZh(w);
+      return `<button type="button" class="pill ${hit ? 'pill-success' : 'pill-primary'}" data-speak="${escapeHtml(w)}" title="${escapeHtml(tip || '点击朗读')}" style="cursor:pointer;">
+        ${hit ? '✓ ' : ''}${escapeHtml(w)} ${tip ? `<span style="font-weight:400;opacity:0.8;">(${escapeHtml(tip.slice(0, 14))})</span>` : ''}
       </button>`;
     }).join('');
 
@@ -1456,16 +1571,52 @@
     box.scrollTop = box.scrollHeight;
   }
 
+  function escapeRegExp(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function wordPattern(w) {
+    const low = w.toLowerCase();
+    if (PHRASE_VERB_FORMS[low]) {
+      return `(?:${PHRASE_VERB_FORMS[low].map(escapeRegExp).join('|')})`;
+    }
+    if (low.length > 4 && low.endsWith('y') && !/[aeiou]y$/.test(low)) {
+      return `${escapeRegExp(low.slice(0, -1))}(?:y|ies|ied)`;
+    }
+    const stem = low.length > 4 && low.endsWith('e') ? low.slice(0, -1) : low;
+    return `${escapeRegExp(stem)}[a-z]{0,4}`;
+  }
+
+  function matchesTarget(lowText, target) {
+    const tLow = target.toLowerCase().trim();
+    if (!tLow) return false;
+    if (lowText.includes(tLow)) return true;
+
+    const parts = tLow.split(/\s+/);
+    if (parts.length === 1) {
+      const re = new RegExp(`\\b${wordPattern(parts[0])}\\b`, 'i');
+      return re.test(lowText);
+    }
+
+    // Multi-word phrase: allow inflected first verb + optional 1-2 short words between verb and particle (e.g. "figure it out")
+    const firstPat = wordPattern(parts[0]);
+    const restPat = parts.slice(1).map(escapeRegExp).join('\\s+');
+    const directRe = new RegExp(`\\b${firstPat}\\s+${restPat}\\b`, 'i');
+    if (directRe.test(lowText)) return true;
+
+    if (parts.length === 2) {
+      const sepRe = new RegExp(`\\b${firstPat}(?:\\s+[a-z']+){1,2}\\s+${escapeRegExp(parts[1])}\\b`, 'i');
+      if (sepRe.test(lowText)) return true;
+    }
+    return false;
+  }
+
   function detectTargetsInText(text) {
     const low = text.toLowerCase();
     let newlyHit = [];
     for (const target of speakingTargets) {
       if (speakingHits.has(target)) continue;
-      const tLow = target.toLowerCase();
-      // Match whole word or simple inflected stem (e.g. thwart -> thwarted)
-      const stem = tLow.length > 4 && tLow.endsWith('e') ? tLow.slice(0, -1) : tLow;
-      const re = new RegExp(`\\b${stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[a-z]{0,4}\\b`, 'i');
-      if (low.includes(tLow) || re.test(low)) {
+      if (matchesTarget(low, target)) {
         speakingHits.add(target);
         newlyHit.push(target);
       }
@@ -1476,15 +1627,15 @@
   function buildCoachPrompt() {
     ensureMissionTargets();
     const targetsStr = speakingTargets.map(w => {
-      const zh = STORE.state.phrasebook.find(p => p.word === w)?.zh || STORE.getZhInfo(w)?.zh || '';
+      const zh = getTargetZh(w);
       return zh ? `- ${w} (${zh})` : `- ${w}`;
     }).join('\n');
 
     return `You are my friendly, natural native-English speaking coach playing the role of: ${activeScenario.role}.
 Scenario: ${activeScenario.title} (${activeScenario.desc}).
 ${extraContextTopic ? `Context from my reading/podcast: ${extraContextTopic.slice(0, 450)}\n` : ''}
-My Goal: Naturally use these target words/expressions from my personal phrasebook during our conversation:
-${targetsStr || '- (use natural B2/C1 vocabulary)'}
+My Goal: Naturally use these target words/expressions during our conversation:
+${targetsStr || '- (use natural B1/B2 everyday spoken vocabulary)'}
 
 Rules:
 1. Keep each reply concise (2–4 natural spoken sentences) and always end with an engaging follow-up question.
@@ -1565,6 +1716,19 @@ Start the conversation right now!`;
   document.getElementById('shuffle-targets-btn').addEventListener('click', () => {
     shuffleTargets();
     renderSpeakingTargets();
+    renderDashboard();
+  });
+
+  document.getElementById('target-src-seg').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-target-src]');
+    if (!btn) return;
+    speakingTargetSource = btn.dataset.targetSrc;
+    document.querySelectorAll('#target-src-seg button[data-target-src]').forEach(b => {
+      b.classList.toggle('active', b === btn);
+    });
+    shuffleTargets();
+    renderSpeakingTargets();
+    renderDashboard();
   });
 
   document.getElementById('speaking-target-bar').addEventListener('click', e => {
