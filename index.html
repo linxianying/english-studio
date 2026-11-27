@@ -45,6 +45,7 @@
           🃏 活词库 &amp; 闪卡
           <span id="nav-phrase-count" class="tab-count">0</span>
         </button>
+        <button class="nav-tab" data-tab="games" type="button">🌙 睡前小游戏</button>
       </nav>
 
       <div class="topbar-actions">
@@ -145,6 +146,18 @@
             <button type="submit" class="btn btn-surface">加入活词库</button>
           </form>
         </div>
+      </div>
+
+      <!-- Bedtime Mini-Games Quick Entry -->
+      <div class="bedtime-dash-banner">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div style="font-size:28px;line-height:1;">🌙</div>
+          <div>
+            <div style="font-weight:800;font-size:15px;">今晚睡前趣味小游戏 · 每日随机抽词</div>
+            <div id="dash-bedtime-sub" class="card-sub">4 款睡前轻松小游戏（快答 / 消消乐 / 拼词泡泡 / 双人默契 PK），躺着也能玩两局～</div>
+          </div>
+        </div>
+        <button id="dash-go-games" type="button" class="btn btn-primary">去玩睡前小游戏 →</button>
       </div>
     </section>
 
@@ -489,6 +502,70 @@
         </div>
       </div>
     </section>
+
+    <!-- ==================== TAB 6: BEDTIME GAMES ==================== -->
+    <section id="panel-games" class="tab-panel hidden">
+      <!-- Cozy Night Sky Hero -->
+      <div class="bedtime-hero">
+        <div>
+          <div class="bedtime-hero-title">🌙 睡前趣味单词小游戏</div>
+          <div id="games-date-sub" class="bedtime-hero-sub">每日自动抽取今晚睡前词包 · 躺着点点屏幕就能玩，一起放松背单词～</div>
+        </div>
+        <div class="bedtime-stats">
+          <span id="games-stat-streak" class="bedtime-stat-pill">🔥 连续 0 晚</span>
+          <span id="games-stat-today" class="bedtime-stat-pill">🎮 今晚 0 局</span>
+          <span id="games-stat-stars" class="bedtime-stat-pill">⭐ 0 颗星</span>
+        </div>
+      </div>
+
+      <!-- Daily Random Word Pack Controls -->
+      <div class="card">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <div style="font-weight:700;font-size:15px;">🎲 今晚随机词包（8 个词）</div>
+            <div class="card-sub">每天打开都有一组专属睡前词；想多玩几轮随时点「换一批新词」无限畅玩！</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+            <div class="segmented" id="games-src-seg" title="切换睡前词源">
+              <button type="button" class="seg-btn active" data-gsrc="easy">💬 日常实用</button>
+              <button type="button" class="seg-btn" data-gsrc="mix">🔀 混合</button>
+              <button type="button" class="seg-btn" data-gsrc="phrasebook">📚 活词库</button>
+            </div>
+            <button id="games-redraw-btn" type="button" class="btn btn-sm btn-primary">🎲 换一批新词</button>
+          </div>
+        </div>
+        <div id="games-pack-preview" class="mission-chips" style="margin-bottom:0;"></div>
+      </div>
+
+      <!-- 4 Game Mode Selector -->
+      <div class="game-mode-grid" id="games-mode-grid">
+        <button type="button" class="game-mode-card active" data-gmode="quiz">
+          <span class="game-mode-icon">⚡</span>
+          <span class="game-mode-name">闪电 4 选 1</span>
+          <span class="game-mode-desc">英译中 / 中译英 / 听音选义混合快答</span>
+        </button>
+        <button type="button" class="game-mode-card" data-gmode="match">
+          <span class="game-mode-icon">🧩</span>
+          <span class="game-mode-name">晚安消消乐</span>
+          <span class="game-mode-desc">左右英中点击连连看，丝滑配对消除</span>
+        </button>
+        <button type="button" class="game-mode-card" data-gmode="scramble">
+          <span class="game-mode-icon">🫧</span>
+          <span class="game-mode-name">拼词泡泡</span>
+          <span class="game-mode-desc">看中文点泡泡拼出完整短语或单词</span>
+        </button>
+        <button type="button" class="game-mode-card" data-gmode="couple">
+          <span class="game-mode-icon">💑</span>
+          <span class="game-mode-name">双人默契 PK</span>
+          <span class="game-mode-desc">轮流描述/造句互猜，赢家抽睡前彩蛋签</span>
+        </button>
+      </div>
+
+      <!-- Active Game Stage -->
+      <div class="card game-stage-card">
+        <div id="games-stage"></div>
+      </div>
+    </section>
   </main>
 
   <!-- Settings Modal -->
@@ -546,5 +623,6 @@
   <script src="js/lexicon.js"></script>
   <script src="js/store.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/games.js"></script>
 </body>
 </html>

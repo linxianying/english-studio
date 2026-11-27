@@ -386,7 +386,43 @@ Yet beneath the veneer of serene indifference, a subtle, insidious restlessness 
     { word: "burn out", zh: "精疲力竭；耗尽精力" },
     { word: "push back", zh: "推迟；婉拒" },
     { word: "wrap up", zh: "收尾；总结结束" },
-    { word: "realistic", zh: "adj. 现实的；切实可行的" }
+    { word: "realistic", zh: "adj. 现实的；切实可行的" },
+    // 生活日常 & 轻松闲聊 (B1-B2)
+    { word: "cozy", zh: "adj. 温暖舒适的；惬意的" },
+    { word: "sleep in", zh: "睡懒觉" },
+    { word: "chill out", zh: "放松一下；冷静" },
+    { word: "crave", zh: "v. 特别想吃；渴望" },
+    { word: "spoil", zh: "v. 宠坏；剧透；弄糟" },
+    { word: "treat yourself", zh: "犒劳一下自己" },
+    { word: "binge-watch", zh: "v. 一口气刷剧" },
+    { word: "catch a break", zh: "喘口气；走点好运" },
+    { word: "no big deal", zh: "没什么大不了的" },
+    { word: "by the way", zh: "顺便提一下" },
+    { word: "for sure", zh: "当然；肯定" },
+    { word: "speak of the devil", zh: "说曹操曹操到" },
+    { word: "call it a day", zh: "今天就到这儿；收工" },
+    { word: "on my way", zh: "在路上了" },
+    { word: "run out of", zh: "用完；耗尽" },
+    { word: "cheer up", zh: "振作起来；开心点" },
+    { word: "calm down", zh: "冷静下来" },
+    { word: "show off", zh: "炫耀；卖弄" },
+    { word: "work out", zh: "锻炼；进展顺利；解决" },
+    { word: "be into", zh: "很喜欢；迷上" },
+    { word: "nostalgic", zh: "adj. 怀旧的；恋旧的" },
+    { word: "thoughtful", zh: "adj. 体贴的；周到的" },
+    { word: "stubborn", zh: "adj. 固执的；倔强的" },
+    { word: "spontaneous", zh: "adj. 随性的；说走就走的" }
+  ];
+
+  const BEDTIME_COUPLE_REWARDS = [
+    "💆 赢家享受对方 2 分钟专属肩颈按摩！",
+    "☕ 明天早上的第一杯水/咖啡由输家贴心端上！",
+    "🍜 明天吃什么，由今晚的赢家拍板决定！",
+    "💡 今晚关灯、拉窗帘的任务交给输家啦～",
+    "💛 不分输赢：现在用一句英文夸夸对方今天做得很棒的地方！",
+    "🎬 下次一起看电影/刷剧，赢家拥有绝对选片权！",
+    "🍦 输家欠赢家一杯奶茶或一个小甜点，随时兑现！",
+    "🛌 赢家可以指定对方讲一个 30 秒睡前小故事（英文加分）！"
   ];
 
   return {
@@ -400,6 +436,7 @@ Yet beneath the veneer of serene indifference, a subtle, insidious restlessness 
     SCENARIOS,
     DEFAULT_WIFE_NOTES,
     DEFAULT_PHRASEBOOK,
-    SPOKEN_EASY_POOL
+    SPOKEN_EASY_POOL,
+    BEDTIME_COUPLE_REWARDS
   };
 })();

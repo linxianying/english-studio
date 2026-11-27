@@ -96,6 +96,7 @@
     if (tab === 'dashboard') renderDashboard();
     if (tab === 'speaking') renderSpeakingTargets();
     if (tab === 'phrasebook') renderPhrasebook();
+    if (tab === 'games' && window.ENGLISH_STUDIO_GAMES) window.ENGLISH_STUDIO_GAMES.refreshHeader();
   }
 
   document.querySelectorAll('.nav-tab').forEach(btn => {
@@ -169,6 +170,7 @@
 
     const dueCount = st.phrasebook.filter(p => (p.mastery || 0) < 3).length;
     document.getElementById('dash-due-badge').textContent = `${dueCount} 张待复习`;
+    if (window.ENGLISH_STUDIO_GAMES) window.ENGLISH_STUDIO_GAMES.refreshHeader();
   }
 
   document.getElementById('pillar-list').addEventListener('change', e => {
@@ -202,6 +204,7 @@
     switchTab('phrasebook');
     setPhrasebookMode('cards');
   });
+  document.getElementById('dash-go-games').addEventListener('click', () => switchTab('games'));
 
   document.getElementById('quick-add-form').addEventListener('submit', async e => {
     e.preventDefault();

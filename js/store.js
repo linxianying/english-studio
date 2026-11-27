@@ -24,6 +24,13 @@ window.ENGLISH_STUDIO_STORE = (() => {
       phrasebook: DATA.DEFAULT_PHRASEBOOK.map(x => ({ ...x })),
       podcastHistory: [],
       zhCache: {},
+      bedtimeGames: {
+        totalRounds: 0,
+        totalStars: 0,
+        nightStreak: 0,
+        lastNight: '',
+        todayRounds: 0
+      },
       api: {
         baseUrl: 'https://api.openai.com/v1',
         model: 'gpt-4o-mini',
@@ -42,6 +49,7 @@ window.ENGLISH_STUDIO_STORE = (() => {
         ...base,
         ...parsed,
         api: { ...base.api, ...(parsed.api || {}) },
+        bedtimeGames: { ...base.bedtimeGames, ...(parsed.bedtimeGames || {}) },
         wifeNotes: Array.isArray(parsed.wifeNotes) && parsed.wifeNotes.length ? parsed.wifeNotes : base.wifeNotes,
         phrasebook: Array.isArray(parsed.phrasebook) ? parsed.phrasebook : base.phrasebook,
         podcastHistory: Array.isArray(parsed.podcastHistory) ? parsed.podcastHistory : [],
@@ -294,6 +302,24 @@ window.ENGLISH_STUDIO_STORE = (() => {
     save();
   }
 
+  function recordBedtimeRound(stars = 1) {
+    const today = todayStr();
+    const yesterday = todayStr(-1);
+    const bg = state.bedtimeGames || { totalRounds: 0, totalStars: 0, nightStreak: 0, lastNight: '', todayRounds: 0 };
+    if (bg.lastNight === today) {
+      bg.todayRounds = (bg.todayRounds || 0) + 1;
+    } else {
+      bg.nightStreak = bg.lastNight === yesterday ? (bg.nightStreak || 0) + 1 : 1;
+      bg.lastNight = today;
+      bg.todayRounds = 1;
+    }
+    bg.totalRounds = (bg.totalRounds || 0) + 1;
+    bg.totalStars = (bg.totalStars || 0) + Math.max(0, Number(stars) || 0);
+    state.bedtimeGames = bg;
+    save();
+    return bg;
+  }
+
   return {
     get state() { return state; },
     todayStr,
@@ -312,6 +338,7 @@ window.ENGLISH_STUDIO_STORE = (() => {
     lookupWord,
     translateTextOnline,
     speak,
+    recordBedtimeRound,
     exportBackupJson,
     importBackupJson,
     THEME_KEY
