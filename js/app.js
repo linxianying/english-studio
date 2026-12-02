@@ -1028,9 +1028,173 @@
     }, 260);
   }
 
+  const ytErrorBar = document.getElementById('yt-error-bar');
+  const ytErrorMsg = document.getElementById('yt-error-msg');
+  const ytSwitchHostBtn = document.getElementById('yt-switch-host-btn');
+  const ytOpenExternal = document.getElementById('yt-open-external');
+  const ytQuickLinks = document.getElementById('yt-quick-links');
+  const ytHostLabel = document.getElementById('yt-host-label');
+  const ytToggleLineBtn = document.getElementById('yt-toggle-line-btn');
+  const ytDirectLink = document.getElementById('yt-direct-link');
+  let ytUseNoCookie = false;
+  let ytAutoRetriedForId = '';
+
+  function hideYtError() {
+    if (ytErrorBar) ytErrorBar.classList.add('hidden');
+  }
+
+  function updateYtQuickBar(videoId) {
+    if (!ytQuickLinks) return;
+    if (!videoId) {
+      ytQuickLinks.classList.add('hidden');
+      return;
+    }
+    ytQuickLinks.classList.remove('hidden');
+    const url = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+    if (ytDirectLink) ytDirectLink.href = url;
+    if (ytOpenExternal) ytOpenExternal.href = url;
+    if (ytHostLabel) ytHostLabel.textContent = ytUseNoCookie ? '线路：无 Cookie 备用' : '线路：YouTube 标准';
+    if (ytToggleLineBtn) ytToggleLineBtn.textContent = ytUseNoCookie ? '🔄 切回标准线路' : '🔄 换备用线路';
+  }
+
+  function showYtError(msg, videoId) {
+    if (!ytErrorBar) return;
+    ytErrorMsg.textContent = msg;
+    updateYtQuickBar(videoId);
+    if (ytSwitchHostBtn) {
+      ytSwitchHostBtn.textContent = ytUseNoCookie ? '🔄 切回标准 YouTube 线路重试' : '🔄 切换无 Cookie 线路重试';
+    }
+    ytErrorBar.classList.remove('hidden');
+  }
+
+  function buildYoutubeEmbedUrl(videoId, useNoCookie = false) {
+    const host = useNoCookie ? 'https://www.youtube-nocookie.com' : 'https://www.youtube.com';
+    const params = new URLSearchParams({
+      enablejsapi: '1',
+      rel: '0',
+      playsinline: '1'
+    });
+    if (window.location && /^https?:$/i.test(window.location.protocol)) {
+      params.set('origin', window.location.origin);
+      params.set('widget_referrer', window.location.href);
+    }
+    return `${host}/embed/${encodeURIComponent(videoId)}?${params.toString()}`;
+  }
+
+  function createYoutubeIframe(videoId, useNoCookie = false) {
+    const iframe = document.createElement('iframe');
+    iframe.id = 'yt-player-iframe';
+    iframe.title = 'YouTube Podcast Player';
+    // CRITICAL for YouTube Error 153: set referrerpolicy BEFORE assigning src so the initial request sends Referer!
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+    iframe.setAttribute('allowfullscreen', '');
+    iframe.setAttribute('frameborder', '0');
+    iframe.src = buildYoutubeEmbedUrl(videoId, useNoCookie);
+    return iframe;
+  }
+
+  async function mountYoutubePlayer(videoId, forceRecreate = false) {
+    hideYtError();
+    updateYtQuickBar(videoId);
+
+    if (!forceRecreate && ytPlayer && ytReady && typeof ytPlayer.loadVideoById === 'function') {
+      try {
+        ytPlayer.loadVideoById(videoId);
+        ytPlayer.setPlaybackRate(podRate);
+        return;
+      } catch (_) {}
+    }
+
+    if (ytPlayer && typeof ytPlayer.destroy === 'function') {
+      try { ytPlayer.destroy(); } catch (_) {}
+    }
+    ytPlayer = null;
+    ytReady = false;
+
+    const iframe = createYoutubeIframe(videoId, ytUseNoCookie);
+    ytPlayerWrap.innerHTML = '';
+    ytPlayerWrap.appendChild(iframe);
+
+    try {
+      const YT = await ensureYoutubeApi();
+      ytPlayer = new YT.Player(iframe, {
+        events: {
+          onReady: ev => {
+            ytReady = true;
+            hideYtError();
+            try {
+              ev.target.setPlaybackRate(podRate);
+              const data = ev.target.getVideoData && ev.target.getVideoData();
+              if (data && data.title) {
+                podTitle = data.title;
+                podTitleBar.textContent = `📺 ${podTitle}`;
+                saveCurrentYoutubeToHistory();
+              }
+            } catch (_) {}
+          },
+          onStateChange: ev => {
+            if (ev.data === YT.PlayerState.PLAYING) {
+              hideYtError();
+              try {
+                const data = ev.target.getVideoData && ev.target.getVideoData();
+                if (data && data.title && podTitle !== data.title) {
+                  podTitle = data.title;
+                  podTitleBar.textContent = `📺 ${podTitle}`;
+                  saveCurrentYoutubeToHistory();
+                }
+              } catch (_) {}
+            }
+          },
+          onError: ev => {
+            const code = ev && ev.data;
+            if (code === 153 && ytAutoRetriedForId !== videoId) {
+              ytAutoRetriedForId = videoId;
+              ytUseNoCookie = !ytUseNoCookie;
+              showToast('检测到 153 播放限制，已自动切换备用线路重试...');
+              mountYoutubePlayer(videoId, true);
+              return;
+            }
+            if (code === 101 || code === 150) {
+              showYtError(
+                '该视频作者禁止在第三方网页内嵌播放（错误 ' + code + '）。可点下方直接去 YouTube 播放，本页仍可配合字幕精读与收藏生词！',
+                videoId
+              );
+            } else if (code === 153) {
+              showYtError(
+                'YouTube 播放器配置报错（153）：通常是因为当前浏览器/微信内置浏览器或去广告插件屏蔽了 Referer 来源头。请点「切换线路重试」，或改用 Chrome / Safari 直接打开本网站。',
+                videoId
+              );
+            } else {
+              showYtError(
+                `YouTube 暂时无法加载此视频（错误码 ${code || '未知'}），可切换线路或直接去 YouTube 打开。`,
+                videoId
+              );
+            }
+          }
+        }
+      });
+    } catch (_) {
+      // Iframe is already mounted with proper referrerpolicy; leave it usable even if YT JS API script failed
+      ytReady = false;
+    }
+  }
+
+  function switchYoutubeLine() {
+    if (!podVideoId) return;
+    ytUseNoCookie = !ytUseNoCookie;
+    showToast(ytUseNoCookie ? '已切换无 Cookie 备用线路重新加载...' : '已切回标准 YouTube 线路重新加载...');
+    mountYoutubePlayer(podVideoId, true);
+  }
+
+  if (ytSwitchHostBtn) ytSwitchHostBtn.addEventListener('click', switchYoutubeLine);
+  if (ytToggleLineBtn) ytToggleLineBtn.addEventListener('click', switchYoutubeLine);
+
   async function loadYoutubeVideo(videoId, restoredTitle = '', restoredCues = null) {
     podMode = 'youtube';
     podVideoId = videoId;
+    ytAutoRetriedForId = '';
     abPointA = null;
     abPointB = null;
     updateAbUi();
@@ -1057,50 +1221,7 @@
     saveCurrentYoutubeToHistory();
     startMediaPolling();
 
-    try {
-      const YT = await ensureYoutubeApi();
-      if (ytPlayer && ytReady && typeof ytPlayer.loadVideoById === 'function') {
-        ytPlayer.loadVideoById(videoId);
-        ytPlayer.setPlaybackRate(podRate);
-      } else {
-        ytReady = false;
-        ytPlayerWrap.innerHTML = '<div id="yt-player-mount"></div>';
-        ytPlayer = new YT.Player('yt-player-mount', {
-          videoId,
-          playerVars: { rel: 0, modestbranding: 1, playsinline: 1 },
-          events: {
-            onReady: ev => {
-              ytReady = true;
-              try {
-                ev.target.setPlaybackRate(podRate);
-                const data = ev.target.getVideoData && ev.target.getVideoData();
-                if (data && data.title) {
-                  podTitle = data.title;
-                  podTitleBar.textContent = `📺 ${podTitle}`;
-                  saveCurrentYoutubeToHistory();
-                }
-              } catch (_) {}
-            },
-            onStateChange: ev => {
-              if (ev.data === YT.PlayerState.PLAYING) {
-                try {
-                  const data = ev.target.getVideoData && ev.target.getVideoData();
-                  if (data && data.title && podTitle !== data.title) {
-                    podTitle = data.title;
-                    podTitleBar.textContent = `📺 ${podTitle}`;
-                    saveCurrentYoutubeToHistory();
-                  }
-                } catch (_) {}
-              }
-            }
-          }
-        });
-      }
-    } catch (_) {
-      // Clean iframe fallback if YT JS API is unreachable
-      ytReady = false;
-      ytPlayerWrap.innerHTML = `<iframe src="https://www.youtube.com/embed/${videoId}?rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
-    }
+    await mountYoutubePlayer(videoId, false);
   }
 
   function renderPodcastTranscript() {
@@ -1232,6 +1353,8 @@
     podMode = 'tts';
     podVideoId = '';
     clearInterval(podPollTimer);
+    hideYtError();
+    updateYtQuickBar('');
     ytPlayerWrap.classList.add('hidden');
     podTransportBar.classList.add('hidden');
     podAbBar.classList.add('hidden');
@@ -1253,6 +1376,8 @@
     if (!f) return;
     podMode = 'audio';
     podVideoId = '';
+    hideYtError();
+    updateYtQuickBar('');
     ytPlayerWrap.classList.add('hidden');
     ytAudioOnlyBtn.classList.add('hidden');
     podTransportBar.classList.remove('hidden');

@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>English Studio · 个人英语听·读·说工作台</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -270,6 +271,15 @@
               <div id="yt-player-mount"></div>
             </div>
 
+            <!-- YouTube Fallback / Error Helper Bar -->
+            <div id="yt-error-bar" class="hidden" style="padding:10px 12px;border-radius:10px;background:var(--warning-soft);border:1px solid var(--border);font-size:12px;display:flex;flex-direction:column;gap:8px;">
+              <div id="yt-error-msg" style="color:var(--fg);line-height:1.5;"></div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                <button id="yt-switch-host-btn" type="button" class="btn btn-sm btn-primary">🔄 切换播放线路重试</button>
+                <a id="yt-open-external" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-surface" style="text-decoration:none;">↗ 在 YouTube 打开原视频</a>
+              </div>
+            </div>
+
             <!-- YouTube / Audio Quick Transport -->
             <div id="pod-transport-bar" class="transport-bar hidden">
               <button id="pod-back5-btn" type="button" class="btn btn-sm btn-surface">⏪ -5s</button>
@@ -289,6 +299,11 @@
             </div>
 
             <div id="pod-title-bar" class="card-sub" style="font-weight:600;color:var(--fg);">粘贴任意 YouTube 播客链接即可开始精听（无需下载音频）</div>
+            <div id="yt-quick-links" class="hidden" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);">
+              <span id="yt-host-label">线路：YouTube 标准</span>
+              <button id="yt-toggle-line-btn" type="button" class="btn btn-sm btn-surface" style="padding:3px 8px;font-size:11px;">🔄 换备用线路</button>
+              <a id="yt-direct-link" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-surface" style="padding:3px 8px;font-size:11px;text-decoration:none;">↗ 去 YouTube 打开</a>
+            </div>
 
             <audio id="pod-audio" controls class="hidden" style="width:100%;height:38px;"></audio>
             <div id="pod-tts-note" class="hidden card-sub" style="padding:8px 10px;border-radius:9px;background:var(--primary-soft);color:var(--primary);">
